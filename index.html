@@ -5,64 +5,378 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Moj Senzor" />
-  <title>Moj iPhone Senzor</title>
+  <meta name="apple-mobile-web-app-title" content="MQTT Hub" />
+  <title>iPhone MQTT Hub</title>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #111; color: #fff; padding: 24px; margin: 0; }
-    h2 { margin-top: 10px; font-size: 22px; }
-    label { display: block; font-size: 13px; color: #aaa; margin-top: 14px; }
-    input { width: 100%; box-sizing: border-box; padding: 12px; margin-top: 6px; border-radius: 10px; border: 1px solid #333; background: #1e1e1e; color: #fff; font-size: 16px; }
-    button { width: 100%; padding: 16px; margin-top: 20px; border: none; border-radius: 12px; font-size: 17px; font-weight: 600; cursor: pointer; }
-    #startBtn { background: #0a84ff; color: white; }
-    #startBtn.active { background: #ff453a; }
-    .box { background: #1c1c1e; padding: 14px; border-radius: 12px; margin-top: 16px; font-family: monospace; font-size: 13px; line-height: 1.5; }
-    .status { font-weight: bold; color: #ff9f0a; }
-    .ok { color: #30d158; }
+    :root {
+      --bg: #090d16;
+      --card: #131a29;
+      --card-border: #1f2a40;
+      --input-bg: #0d1320;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 18px 16px 40px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 2px;
+    }
+    header h1 {
+      font-size: 20px;
+      margin: 0;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--amber);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+    .badge.connected {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--green);
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+    .badge.error {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--red);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin: 0 0 12px 0;
+    }
+    .field { margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    input, textarea, select {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 76px; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 13px; }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 110px;
+      gap: 10px;
+    }
+    button {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.05s;
+    }
+    button:active { transform: scale(0.99); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid #334155; }
+    .btn-sm { padding: 10px 12px; font-size: 14px; }
+
+    /* Switch rows */
+    .switch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .switch-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+    }
+    .switch-info strong { display: block; font-size: 14px; }
+    .switch-info span { font-size: 12px; color: var(--muted); }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #334155;
+      transition: .2s;
+      border-radius: 28px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .2s;
+      border-radius: 50%;
+    }
+    input:checked + .slider { background-color: var(--green); }
+    input:checked + .slider:before { transform: translateX(20px); }
+
+    .console {
+      background: #060910;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 12px;
+      color: #38bdf8;
+      max-height: 210px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
   </style>
 </head>
 <body>
-  <h2>📡 Moj Oddajnik Senzorjev</h2>
+  <div class="container">
+    <header>
+      <h1>📡 iPhone MQTT Hub</h1>
+      <div id="connBadge" class="badge"><span class="dot"></span><span id="connText">Nepovezano</span></div>
+    </header>
 
-  <label>MQTT Broker (WebSocket SSL)</label>
-  <input id="broker" value="wss://broker.hivemq.com:8884/mqtt" />
+    <!-- 1. MQTT POVEZAVA -->
+    <div class="card">
+      <div class="card-title">1. MQTT Strežnik (EMQX)</div>
+      <div class="field">
+        <label>Broker WebSocket URL (za Node-RED uporabi broker.emqx.io : 1883)</label>
+        <input id="brokerUrl" value="wss://broker.emqx.io:8084/mqtt" />
+      </div>
+      <button id="connectBtn" class="btn-primary">Poveži na Broker</button>
+    </div>
 
-  <label>MQTT Tema (Topic)</label>
-  <input id="topic" value="faks/samo/iphone" />
+    <!-- 2. SENZORJI -->
+    <div class="card">
+      <div class="card-title">2. Pretok senzorjev (Telemetry)</div>
+      <div class="row-2 field">
+        <div>
+          <label>Tema za senzorje (Topic)</label>
+          <input id="sensorTopic" value="faks/samo/iphone" />
+        </div>
+        <div>
+          <label>Interval</label>
+          <select id="intervalMs">
+            <option value="200">200 ms</option>
+            <option value="500">500 ms</option>
+            <option value="1000" selected>1 s</option>
+            <option value="2000">2 s</option>
+            <option value="5000">5 s</option>
+          </select>
+        </div>
+      </div>
 
-  <button id="startBtn">Začni pošiljati</button>
+      <div class="switch-list field">
+        <div class="switch-item">
+          <div class="switch-info">
+            <strong>Pospeškomer (Accelerometer)</strong>
+            <span>Pospešek po oseh X, Y, Z (m/s²)</span>
+          </div>
+          <label class="switch"><input type="checkbox" id="swAcc" checked><span class="slider"></span></label>
+        </div>
 
-  <div class="box">
-    Status: <span id="status" class="status">Izklopljeno</span><br><br>
-    <div id="output">Čakam na vklop senzorjev...</div>
+        <div class="switch-item">
+          <div class="switch-info">
+            <strong>Giroskop (Gyroscope)</strong>
+            <span>Kotna hitrost vrtenja α, β, γ (°/s)</span>
+          </div>
+          <label class="switch"><input type="checkbox" id="swGyro" checked><span class="slider"></span></label>
+        </div>
+
+        <div class="switch-item">
+          <div class="switch-info">
+            <strong>Orientacija / Kompas</strong>
+            <span>Nagib in smer neba (alpha, beta, gamma)</span>
+          </div>
+          <label class="switch"><input type="checkbox" id="swOrient"><span class="slider"></span></label>
+        </div>
+
+        <div class="switch-item">
+          <div class="switch-info">
+            <strong>GPS Lokacija</strong>
+            <span>Širina, dolžina, hitrost in nadmorska višina</span>
+          </div>
+          <label class="switch"><input type="checkbox" id="swGps" checked><span class="slider"></span></label>
+        </div>
+      </div>
+
+      <button id="streamBtn" class="btn-secondary">Začni pošiljati senzorje</button>
+    </div>
+
+    <!-- 3. ROČNI PAYLOAD -->
+    <div class="card">
+      <div class="card-title">3. Pošlji lasten Payload (Ukaz / JSON / Tekst)</div>
+      <div class="field">
+        <label>Ciljna tema (Topic)</label>
+        <input id="customTopic" value="faks/samo/ukazi" />
+      </div>
+      <div class="field">
+        <label>Vsebina sporočila (Payload)</label>
+        <textarea id="customPayload">{"naprava": "iphone", "ukaz": "test", "vrednost": 1}</textarea>
+      </div>
+      <button id="sendCustomBtn" class="btn-primary btn-sm">Pošlji sporočilo zdaj</button>
+      <div class="hint">Deluje neodvisno od senzorjev – pošlješ lahko karkoli (JSON, številko ali navadno besedilo).</div>
+    </div>
+
+    <!-- 4. IZPIS V ŽIVO -->
+    <div class="card">
+      <div class="card-title">Zadnji poslani paket</div>
+      <div id="consoleOut" class="console">Čakam na povezavo...</div>
+    </div>
   </div>
 
   <script>
     let client = null;
-    let running = false;
-    let timer = null;
+    let streaming = false;
+    let streamTimer = null;
     let watchId = null;
 
-    let sensorData = {
+    const latest = {
       acc: { x: 0, y: 0, z: 0 },
-      rot: { alpha: 0, beta: 0, gamma: 0 },
-      gps: { lat: null, lon: null, speed: null }
+      gyro: { alpha: 0, beta: 0, gamma: 0 },
+      orient: { alpha: 0, beta: 0, gamma: 0 },
+      gps: { lat: null, lon: null, speed: 0, alt: null }
     };
 
-    const btn = document.getElementById('startBtn');
-    const statusEl = document.getElementById('status');
-    const outputEl = document.getElementById('output');
+    const connBadge = document.getElementById('connBadge');
+    const connText = document.getElementById('connText');
+    const connectBtn = document.getElementById('connectBtn');
+    const streamBtn = document.getElementById('streamBtn');
+    const consoleOut = document.getElementById('consoleOut');
 
-    function handleMotion(e) {
+    function setStatus(state, text) {
+      connBadge.className = 'badge' + (state ? ' ' + state : '');
+      connText.textContent = text;
+    }
+
+    function connectMqtt() {
+      return new Promise((resolve, reject) => {
+        if (client && client.connected) return resolve(client);
+        const url = document.getElementById('brokerUrl').value.trim();
+        setStatus('', 'Povezujem...');
+        if (client) client.end(true);
+
+        client = mqtt.connect(url, {
+          clientId: 'iphone_' + Math.random().toString(16).slice(2, 10),
+          clean: true,
+          connectTimeout: 8000
+        });
+
+        client.on('connect', () => {
+          setStatus('connected', 'Povezano (EMQX)');
+          connectBtn.textContent = 'Prekini povezavo';
+          connectBtn.className = 'btn-danger';
+          resolve(client);
+        });
+
+        client.on('error', (err) => {
+          setStatus('error', 'Napaka povezave');
+          consoleOut.textContent = 'MQTT napaka: ' + err.message;
+          reject(err);
+        });
+
+        client.on('close', () => {
+          setStatus('', 'Nepovezano');
+          connectBtn.textContent = 'Poveži na Broker';
+          connectBtn.className = 'btn-primary';
+        });
+      });
+    }
+
+    connectBtn.addEventListener('click', async () => {
+      if (client && client.connected) {
+        if (streaming) stopStreaming();
+        client.end();
+        return;
+      }
+      try {
+        await connectMqtt();
+        consoleOut.textContent = 'Povezano na ' + document.getElementById('brokerUrl').value;
+      } catch (e) {}
+    });
+
+    function onMotion(e) {
       if (e.accelerationIncludingGravity) {
-        sensorData.acc = {
+        latest.acc = {
           x: +(e.accelerationIncludingGravity.x || 0).toFixed(3),
           y: +(e.accelerationIncludingGravity.y || 0).toFixed(3),
           z: +(e.accelerationIncludingGravity.z || 0).toFixed(3)
         };
       }
       if (e.rotationRate) {
-        sensorData.rot = {
+        latest.gyro = {
           alpha: +(e.rotationRate.alpha || 0).toFixed(2),
           beta: +(e.rotationRate.beta || 0).toFixed(2),
           gamma: +(e.rotationRate.gamma || 0).toFixed(2)
@@ -70,76 +384,98 @@
       }
     }
 
-    btn.addEventListener('click', async () => {
-      if (running) {
-        running = false;
-        clearInterval(timer);
-        if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-        window.removeEventListener('devicemotion', handleMotion);
-        if (client) client.end();
-        btn.textContent = 'Začni pošiljati';
-        btn.classList.remove('active');
-        statusEl.textContent = 'Ustavljeno';
-        statusEl.className = 'status';
+    function onOrientation(e) {
+      latest.orient = {
+        alpha: +(e.alpha || 0).toFixed(1),
+        beta: +(e.beta || 0).toFixed(1),
+        gamma: +(e.gamma || 0).toFixed(1)
+      };
+    }
+
+    async function requestIosPermissions() {
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        const res = await DeviceMotionEvent.requestPermission();
+        if (res !== 'granted') throw new Error('Dovoljenje za senzorje gibanja zavrnjeno.');
+      }
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        try { await DeviceOrientationEvent.requestPermission(); } catch (_) {}
+      }
+    }
+
+    function stopStreaming() {
+      streaming = false;
+      clearInterval(streamTimer);
+      window.removeEventListener('devicemotion', onMotion);
+      window.removeEventListener('deviceorientation', onOrientation);
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+      streamBtn.textContent = 'Začni pošiljati senzorje';
+      streamBtn.className = 'btn-secondary';
+    }
+
+    streamBtn.addEventListener('click', async () => {
+      if (streaming) {
+        stopStreaming();
         return;
       }
 
-      // iOS zahteva izrecno dovoljenje uporabnika ob kliku na gumb
-      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-        try {
-          const perm = await DeviceMotionEvent.requestPermission();
-          if (perm !== 'granted') {
-            alert('Dovoljenje za senzorje gibanja je bilo zavrnjeno.');
-            return;
-          }
-        } catch (err) {
-          alert('Napaka pri dovoljenjih: ' + err);
-          return;
-        }
+      try {
+        await requestIosPermissions();
+        await connectMqtt();
+      } catch (err) {
+        alert(err.message);
+        return;
       }
 
-      const brokerUrl = document.getElementById('broker').value.trim();
-      const topic = document.getElementById('topic').value.trim();
+      window.addEventListener('devicemotion', onMotion);
+      window.addEventListener('deviceorientation', onOrientation);
 
-      statusEl.textContent = 'Povezujem na MQTT...';
-      client = mqtt.connect(brokerUrl);
-
-      client.on('connect', () => {
-        statusEl.textContent = 'Povezano in pošiljam!';
-        statusEl.className = 'status ok';
-      });
-
-      client.on('error', (err) => {
-        statusEl.textContent = 'Napaka: ' + err.message;
-        statusEl.className = 'status';
-      });
-
-      window.addEventListener('devicemotion', handleMotion);
-
-      if ('geolocation' in navigator) {
+      if (document.getElementById('swGps').checked && 'geolocation' in navigator) {
         watchId = navigator.geolocation.watchPosition((pos) => {
-          sensorData.gps = {
+          latest.gps = {
             lat: +pos.coords.latitude.toFixed(6),
             lon: +pos.coords.longitude.toFixed(6),
-            speed: pos.coords.speed ? +pos.coords.speed.toFixed(2) : 0
+            speed: pos.coords.speed ? +pos.coords.speed.toFixed(2) : 0,
+            alt: pos.coords.altitude ? +pos.coords.altitude.toFixed(1) : null
           };
         }, null, { enableHighAccuracy: true });
       }
 
-      running = true;
-      btn.textContent = 'Ustavi pošiljanje';
-      btn.classList.add('active');
+      streaming = true;
+      streamBtn.textContent = 'Ustavi pošiljanje senzorjev';
+      streamBtn.className = 'btn-danger';
 
-      timer = setInterval(() => {
-        const payload = {
-          ts: Date.now(),
-          ...sensorData
-        };
-        outputEl.textContent = JSON.stringify(payload, null, 2);
-        if (client && client.connected) {
+      const ms = parseInt(document.getElementById('intervalMs').value, 10);
+      streamTimer = setInterval(() => {
+        const topic = document.getElementById('sensorTopic').value.trim();
+        const payload = { ts: Date.now() };
+
+        if (document.getElementById('swAcc').checked) payload.acc = latest.acc;
+        if (document.getElementById('swGyro').checked) payload.gyro = latest.gyro;
+        if (document.getElementById('swOrient').checked) payload.orient = latest.orient;
+        if (document.getElementById('swGps').checked) payload.gps = latest.gps;
+
+        const jsonStr = JSON.stringify(payload, null, 2);
+        consoleOut.textContent = `TOPIC: ${topic}\n${jsonStr}`;
+
+        if (client && client.connected && topic) {
           client.publish(topic, JSON.stringify(payload));
         }
-      }, 1000);
+      }, ms);
+    });
+
+    document.getElementById('sendCustomBtn').addEventListener('click', async () => {
+      const topic = document.getElementById('customTopic').value.trim();
+      const rawPayload = document.getElementById('customPayload').value;
+      if (!topic) return alert('Vpiši ciljno temo (Topic).');
+
+      try {
+        await connectMqtt();
+        client.publish(topic, rawPayload);
+        consoleOut.textContent = `POSLANO NA: ${topic}\n${rawPayload}`;
+      } catch (e) {}
     });
   </script>
 </body>
