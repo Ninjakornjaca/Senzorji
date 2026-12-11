@@ -187,6 +187,16 @@
       background: rgba(16, 185, 129, 0.18);
       color: var(--green);
     }
+    .topic-tag {
+      display: inline-block;
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+      padding: 2px 6px;
+      border-radius: 5px;
+      margin-top: 4px;
+    }
     .live-val {
       margin-top: 8px;
       padding-top: 8px;
@@ -240,6 +250,19 @@
       white-space: pre-wrap;
       word-break: break-word;
     }
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 10px;
+      line-height: 1.5;
+    }
+    code.inline {
+      background: #0d1320;
+      color: #38bdf8;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, monospace;
+    }
   </style>
 </head>
 <body>
@@ -270,12 +293,12 @@
           <strong>8883 (MQTTS)</strong>
         </div>
         <div>
-          <span>iPhone WebSocket</span>
-          <strong>Port 8084 (WSS)</strong>
+          <span>Daljinski ukazi (Node-RED → App)</span>
+          <strong>.../control</strong>
         </div>
         <div>
-          <span>Varnost kanalov</span>
-          <strong style="color:#10b981;">Skriti topici ✔</strong>
+          <span>Status senzorjev (App → Node-RED)</span>
+          <strong>.../status</strong>
         </div>
       </div>
 
@@ -303,9 +326,12 @@
       <div class="sensor-list field">
         <div class="sensor-card" id="cardAcc">
           <div class="sensor-top">
-            <div class="sensor-title-row">
-              <strong>Pospeškomer</strong>
-              <span class="pill" id="pillAcc">Miruje</span>
+            <div>
+              <div class="sensor-title-row">
+                <strong>Pospeškomer</strong>
+                <span class="pill" id="pillAcc">Miruje</span>
+              </div>
+              <div class="topic-tag">.../senzor/accelerometer</div>
             </div>
             <label class="switch"><input type="checkbox" id="swAcc" checked><span class="slider"></span></label>
           </div>
@@ -314,9 +340,12 @@
 
         <div class="sensor-card" id="cardLinAcc">
           <div class="sensor-top">
-            <div class="sensor-title-row">
-              <strong>Linearni pospešek</strong>
-              <span class="pill" id="pillLinAcc">Miruje</span>
+            <div>
+              <div class="sensor-title-row">
+                <strong>Linearni pospešek</strong>
+                <span class="pill" id="pillLinAcc">Miruje</span>
+              </div>
+              <div class="topic-tag">.../senzor/linear_acceleration</div>
             </div>
             <label class="switch"><input type="checkbox" id="swLinAcc"><span class="slider"></span></label>
           </div>
@@ -325,9 +354,12 @@
 
         <div class="sensor-card" id="cardGyro">
           <div class="sensor-top">
-            <div class="sensor-title-row">
-              <strong>Giroskop</strong>
-              <span class="pill" id="pillGyro">Miruje</span>
+            <div>
+              <div class="sensor-title-row">
+                <strong>Giroskop</strong>
+                <span class="pill" id="pillGyro">Miruje</span>
+              </div>
+              <div class="topic-tag">.../senzor/giroskop</div>
             </div>
             <label class="switch"><input type="checkbox" id="swGyro" checked><span class="slider"></span></label>
           </div>
@@ -336,9 +368,12 @@
 
         <div class="sensor-card" id="cardOrient">
           <div class="sensor-top">
-            <div class="sensor-title-row">
-              <strong>Orientacija / Kompas</strong>
-              <span class="pill" id="pillOrient">Miruje</span>
+            <div>
+              <div class="sensor-title-row">
+                <strong>Orientacija / Kompas</strong>
+                <span class="pill" id="pillOrient">Miruje</span>
+              </div>
+              <div class="topic-tag">.../senzor/orientacija</div>
             </div>
             <label class="switch"><input type="checkbox" id="swOrient"><span class="slider"></span></label>
           </div>
@@ -347,9 +382,12 @@
 
         <div class="sensor-card" id="cardGps">
           <div class="sensor-top">
-            <div class="sensor-title-row">
-              <strong>GPS Lokacija</strong>
-              <span class="pill" id="pillGps">Miruje</span>
+            <div>
+              <div class="sensor-title-row">
+                <strong>GPS Lokacija</strong>
+                <span class="pill" id="pillGps">Miruje</span>
+              </div>
+              <div class="topic-tag">.../senzor/gps</div>
             </div>
             <label class="switch"><input type="checkbox" id="swGps" checked><span class="slider"></span></label>
           </div>
@@ -358,9 +396,12 @@
 
         <div class="sensor-card" id="cardBat">
           <div class="sensor-top">
-            <div class="sensor-title-row">
-              <strong>Baterija</strong>
-              <span class="pill" id="pillBat">Miruje</span>
+            <div>
+              <div class="sensor-title-row">
+                <strong>Baterija</strong>
+                <span class="pill" id="pillBat">Miruje</span>
+              </div>
+              <div class="topic-tag">.../senzor/baterija</div>
             </div>
             <label class="switch"><input type="checkbox" id="swBat"><span class="slider"></span></label>
           </div>
@@ -369,16 +410,20 @@
       </div>
 
       <button id="streamBtn" class="btn-secondary">Začni pošiljati izbrane senzorje</button>
+      <div class="hint">
+        Daljinsko upravljanje iz Node-RED: pošlji JSON na <code class="inline">&lt;kljuc&gt;/control</code>, npr.
+        <code class="inline">{"stream":true,"accelerometer":true,"gps":false}</code>
+      </div>
     </div>
 
     <!-- 3. POLJUBNO BESEDILO / PAYLOAD -->
     <div class="card">
-      <div class="card-title">3. Poljubno besedilo / Payload</div>
+      <div class="card-title">3. Poljubno besedilo / Payload (…/message)</div>
       <div class="field">
         <label>Vpiši poljubno besedilo, številko ali JSON</label>
         <textarea id="customPayload" placeholder="Vpiši sporočilo...">Pozdrav iz iPhona!</textarea>
       </div>
-      <button id="sendCustomBtn" class="btn-primary btn-sm">Pošlji sporočilo</button>
+      <button id="sendCustomBtn" class="btn-primary btn-sm">Pošlji na .../message</button>
     </div>
 
     <!-- 4. DNEVNIK -->
@@ -558,7 +603,7 @@
       }
       try {
         await connectMqtt();
-        consoleOut.textContent = 'Varno povezano (TLS SSL). Kanali so skriti.';
+        consoleOut.textContent = 'Varno povezano (TLS SSL).';
       } catch (e) {
         alert(e.message);
       }
