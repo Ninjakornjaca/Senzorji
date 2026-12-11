@@ -111,10 +111,10 @@
     }
     input:focus, textarea:focus { border-color: var(--accent); }
     textarea { resize: vertical; min-height: 88px; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 13px; }
-    .row-2 {
+    .row-key {
       display: grid;
-      grid-template-columns: 1fr 110px;
-      gap: 10px;
+      grid-template-columns: 1fr 44px;
+      gap: 8px;
     }
     .info-grid {
       display: grid;
@@ -128,7 +128,7 @@
       font-size: 12px;
     }
     .info-grid div span { display: block; color: var(--muted); font-size: 11px; }
-    .info-grid div strong { color: #38bdf8; font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; }
+    .info-grid div strong { color: #38bdf8; font-family: ui-monospace, monospace; font-size: 12px; }
     button {
       width: 100%;
       padding: 13px;
@@ -144,6 +144,7 @@
     .btn-danger { background: var(--red); color: #fff; }
     .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid #334155; }
     .btn-sm { padding: 11px 14px; font-size: 14px; }
+    .btn-eye { padding: 0; font-size: 16px; background: var(--input-bg); border: 1px solid var(--card-border); color: var(--muted); border-radius: 10px; }
 
     .sensor-list {
       display: flex;
@@ -185,17 +186,6 @@
     .sensor-card.sending .pill {
       background: rgba(16, 185, 129, 0.18);
       color: var(--green);
-    }
-    .topic-tag {
-      display: inline-block;
-      font-family: ui-monospace, monospace;
-      font-size: 11px;
-      color: #38bdf8;
-      background: rgba(56, 189, 248, 0.1);
-      padding: 2px 6px;
-      border-radius: 5px;
-      margin-top: 4px;
-      word-break: break-all;
     }
     .live-val {
       margin-top: 8px;
@@ -245,7 +235,7 @@
       font-family: ui-monospace, SFMono-Regular, monospace;
       font-size: 12px;
       color: #38bdf8;
-      max-height: 200px;
+      max-height: 180px;
       overflow-y: auto;
       white-space: pre-wrap;
       word-break: break-word;
@@ -261,33 +251,36 @@
 
     <!-- 1. ZASEBNI KLJUČ IN STREŽNIK -->
     <div class="card">
-      <div class="card-title">1. Predpona in Strežnik (TLS / SSL)</div>
+      <div class="card-title">1. Dostop in Strežnik (TLS / SSL)</div>
       <div class="field">
-        <label>Glavni ključ / predpona (shrani se lokalno na telefon)</label>
-        <input id="secretPrefix" value="gozd" />
+        <label>Skrivni ključ kanala (shrani se samo v pomnilnik tega telefona)</label>
+        <div class="row-key">
+          <input id="secretPrefix" type="password" placeholder="Vpiši svoj ključ..." />
+          <button type="button" id="toggleKeyBtn" class="btn-eye" title="Prikaži/skrij ključ">👁</button>
+        </div>
       </div>
 
       <div class="info-grid">
         <div>
           <span>Node-RED Server</span>
-          <strong id="dispHost">broker.emqx.io</strong>
+          <strong>broker.emqx.io</strong>
         </div>
         <div>
           <span>Node-RED Port (TLS ✔)</span>
           <strong>8883 (MQTTS)</strong>
         </div>
         <div>
-          <span>Ukazni topic (Node-RED → App)</span>
-          <strong id="dispControl">gozd/control</strong>
+          <span>iPhone WebSocket</span>
+          <strong>Port 8084 (WSS)</strong>
         </div>
         <div>
-          <span>Status topic (App → Node-RED)</span>
-          <strong id="dispStatus">gozd/status</strong>
+          <span>Varnost kanalov</span>
+          <strong style="color:#10b981;">Skriti topici ✔</strong>
         </div>
       </div>
 
       <div class="field">
-        <label>iPhone Broker URL (WebSocket Secure - Port 8084)</label>
+        <label>Broker URL</label>
         <input id="brokerUrl" value="wss://broker.emqx.io:8084/mqtt" />
       </div>
       <button id="connectBtn" class="btn-primary">Varno poveži na Broker</button>
@@ -295,33 +288,24 @@
 
     <!-- 2. POSAMIČNI SENZORJI -->
     <div class="card">
-      <div class="card-title">2. Posamični senzorji</div>
-      <div class="row-2 field">
-        <div>
-          <label>Podmapa senzorjev</label>
-          <input id="sensorSub" value="senzor" />
-        </div>
-        <div>
-          <label>Interval</label>
-          <select id="intervalMs">
-            <option value="200">200 ms</option>
-            <option value="500">500 ms</option>
-            <option value="1000" selected>1 s</option>
-            <option value="2000">2 s</option>
-            <option value="5000">5 s</option>
-          </select>
-        </div>
+      <div class="card-title">2. Senzorji</div>
+      <div class="field">
+        <label>Interval pošiljanja</label>
+        <select id="intervalMs">
+          <option value="200">200 ms</option>
+          <option value="500">500 ms</option>
+          <option value="1000" selected>1 s</option>
+          <option value="2000">2 s</option>
+          <option value="5000">5 s</option>
+        </select>
       </div>
 
       <div class="sensor-list field">
         <div class="sensor-card" id="cardAcc">
           <div class="sensor-top">
-            <div>
-              <div class="sensor-title-row">
-                <strong>Pospeškomer</strong>
-                <span class="pill" id="pillAcc">Miruje</span>
-              </div>
-              <div class="topic-tag" id="lblAcc">gozd/senzor/accelerometer</div>
+            <div class="sensor-title-row">
+              <strong>Pospeškomer</strong>
+              <span class="pill" id="pillAcc">Miruje</span>
             </div>
             <label class="switch"><input type="checkbox" id="swAcc" checked><span class="slider"></span></label>
           </div>
@@ -330,12 +314,9 @@
 
         <div class="sensor-card" id="cardLinAcc">
           <div class="sensor-top">
-            <div>
-              <div class="sensor-title-row">
-                <strong>Linearni pospešek</strong>
-                <span class="pill" id="pillLinAcc">Miruje</span>
-              </div>
-              <div class="topic-tag" id="lblLinAcc">gozd/senzor/linear_acceleration</div>
+            <div class="sensor-title-row">
+              <strong>Linearni pospešek</strong>
+              <span class="pill" id="pillLinAcc">Miruje</span>
             </div>
             <label class="switch"><input type="checkbox" id="swLinAcc"><span class="slider"></span></label>
           </div>
@@ -344,12 +325,9 @@
 
         <div class="sensor-card" id="cardGyro">
           <div class="sensor-top">
-            <div>
-              <div class="sensor-title-row">
-                <strong>Giroskop</strong>
-                <span class="pill" id="pillGyro">Miruje</span>
-              </div>
-              <div class="topic-tag" id="lblGyro">gozd/senzor/giroskop</div>
+            <div class="sensor-title-row">
+              <strong>Giroskop</strong>
+              <span class="pill" id="pillGyro">Miruje</span>
             </div>
             <label class="switch"><input type="checkbox" id="swGyro" checked><span class="slider"></span></label>
           </div>
@@ -358,12 +336,9 @@
 
         <div class="sensor-card" id="cardOrient">
           <div class="sensor-top">
-            <div>
-              <div class="sensor-title-row">
-                <strong>Orientacija / Kompas</strong>
-                <span class="pill" id="pillOrient">Miruje</span>
-              </div>
-              <div class="topic-tag" id="lblOrient">gozd/senzor/orientacija</div>
+            <div class="sensor-title-row">
+              <strong>Orientacija / Kompas</strong>
+              <span class="pill" id="pillOrient">Miruje</span>
             </div>
             <label class="switch"><input type="checkbox" id="swOrient"><span class="slider"></span></label>
           </div>
@@ -372,12 +347,9 @@
 
         <div class="sensor-card" id="cardGps">
           <div class="sensor-top">
-            <div>
-              <div class="sensor-title-row">
-                <strong>GPS Lokacija</strong>
-                <span class="pill" id="pillGps">Miruje</span>
-              </div>
-              <div class="topic-tag" id="lblGps">gozd/senzor/gps</div>
+            <div class="sensor-title-row">
+              <strong>GPS Lokacija</strong>
+              <span class="pill" id="pillGps">Miruje</span>
             </div>
             <label class="switch"><input type="checkbox" id="swGps" checked><span class="slider"></span></label>
           </div>
@@ -386,12 +358,9 @@
 
         <div class="sensor-card" id="cardBat">
           <div class="sensor-top">
-            <div>
-              <div class="sensor-title-row">
-                <strong>Baterija</strong>
-                <span class="pill" id="pillBat">Miruje</span>
-              </div>
-              <div class="topic-tag" id="lblBat">gozd/senzor/baterija</div>
+            <div class="sensor-title-row">
+              <strong>Baterija</strong>
+              <span class="pill" id="pillBat">Miruje</span>
             </div>
             <label class="switch"><input type="checkbox" id="swBat"><span class="slider"></span></label>
           </div>
@@ -406,20 +375,16 @@
     <div class="card">
       <div class="card-title">3. Poljubno besedilo / Payload</div>
       <div class="field">
-        <label>Ciljni topic</label>
-        <input id="customTopic" value="gozd/message" />
-      </div>
-      <div class="field">
         <label>Vpiši poljubno besedilo, številko ali JSON</label>
-        <textarea id="customPayload" placeholder="Vpiši poljubno besedilo ali JSON...">Pozdrav iz iPhona!</textarea>
+        <textarea id="customPayload" placeholder="Vpiši sporočilo...">Pozdrav iz iPhona!</textarea>
       </div>
       <button id="sendCustomBtn" class="btn-primary btn-sm">Pošlji sporočilo</button>
     </div>
 
     <!-- 4. DNEVNIK -->
     <div class="card">
-      <div class="card-title">Zadnji poslani / prejeti paketi</div>
-      <div id="consoleOut" class="console">Pripravljeno (gozd/senzor). Klikni Varno poveži na Broker.</div>
+      <div class="card-title">Dnevnik prenosa</div>
+      <div id="consoleOut" class="console">Vpiši svoj skrivni ključ zgoraj in klikni Varno poveži na Broker.</div>
     </div>
   </div>
 
@@ -439,12 +404,12 @@
     };
 
     const sensorsMeta = [
-      { key: 'accelerometer', sw: 'swAcc', card: 'cardAcc', pill: 'pillAcc', lbl: 'lblAcc' },
-      { key: 'linear_acceleration', sw: 'swLinAcc', card: 'cardLinAcc', pill: 'pillLinAcc', lbl: 'lblLinAcc' },
-      { key: 'giroskop', sw: 'swGyro', card: 'cardGyro', pill: 'pillGyro', lbl: 'lblGyro' },
-      { key: 'orientacija', sw: 'swOrient', card: 'cardOrient', pill: 'pillOrient', lbl: 'lblOrient' },
-      { key: 'gps', sw: 'swGps', card: 'cardGps', pill: 'pillGps', lbl: 'lblGps' },
-      { key: 'baterija', sw: 'swBat', card: 'cardBat', pill: 'pillBat', lbl: 'lblBat' }
+      { key: 'accelerometer', name: 'Pospeškomer', sw: 'swAcc', card: 'cardAcc', pill: 'pillAcc' },
+      { key: 'linear_acceleration', name: 'Linearni pospešek', sw: 'swLinAcc', card: 'cardLinAcc', pill: 'pillLinAcc' },
+      { key: 'giroskop', name: 'Giroskop', sw: 'swGyro', card: 'cardGyro', pill: 'pillGyro' },
+      { key: 'orientacija', name: 'Orientacija', sw: 'swOrient', card: 'cardOrient', pill: 'pillOrient' },
+      { key: 'gps', name: 'GPS', sw: 'swGps', card: 'cardGps', pill: 'pillGps' },
+      { key: 'baterija', name: 'Baterija', sw: 'swBat', card: 'cardBat', pill: 'pillBat' }
     ];
 
     const connBadge = document.getElementById('connBadge');
@@ -453,40 +418,25 @@
     const streamBtn = document.getElementById('streamBtn');
     const consoleOut = document.getElementById('consoleOut');
     const secretInput = document.getElementById('secretPrefix');
-    const subInput = document.getElementById('sensorSub');
-    const customTopicInput = document.getElementById('customTopic');
 
     const savedSecret = localStorage.getItem('mqtt_secret_prefix');
     if (savedSecret) {
       secretInput.value = savedSecret;
     }
 
-    function getRoot() {
-      return secretInput.value.trim().replace(/^\/+|\/+$/g, '') || 'gozd';
-    }
-
-    function getSensorPrefix() {
-      const sub = subInput.value.trim().replace(/^\/+|\/+$/g, '') || 'senzor';
-      return `${getRoot()}/${sub}`;
-    }
-
-    function syncAllTopics() {
-      const root = getRoot();
-      const sp = getSensorPrefix();
-      document.getElementById('dispControl').textContent = `${root}/control`;
-      document.getElementById('dispStatus').textContent = `${root}/status`;
-      customTopicInput.value = `${root}/message`;
-      sensorsMeta.forEach(s => {
-        document.getElementById(s.lbl).textContent = `${sp}/${s.key}`;
-      });
-    }
-
     secretInput.addEventListener('input', () => {
       localStorage.setItem('mqtt_secret_prefix', secretInput.value.trim());
-      syncAllTopics();
     });
 
-    subInput.addEventListener('input', syncAllTopics);
+    document.getElementById('toggleKeyBtn').addEventListener('click', () => {
+      secretInput.type = secretInput.type === 'password' ? 'text' : 'password';
+    });
+
+    function getRoot() {
+      const k = secretInput.value.trim().replace(/^\/+|\/+$/g, '');
+      if (!k) throw new Error('Najprej vpiši svoj skrivni ključ kanala!');
+      return k;
+    }
 
     function updateSensorVisuals() {
       sensorsMeta.forEach(s => {
@@ -505,22 +455,21 @@
 
     function publishStatus() {
       if (!client || !client.connected) return;
-      const root = getRoot();
-      const sp = getSensorPrefix();
+      let root;
+      try { root = getRoot(); } catch (_) { return; }
       const activeSensors = {};
-      const activeTopics = [];
+      const activeList = [];
       sensorsMeta.forEach(s => {
         const on = streaming && document.getElementById(s.sw).checked;
         activeSensors[s.key] = on;
-        if (on) activeTopics.push(`${sp}/${s.key}`);
+        if (on) activeList.push(s.key);
       });
-      const statusPayload = {
+      client.publish(`${root}/status`, JSON.stringify({
         streaming,
-        active_topics: activeTopics,
+        active: activeList,
         sensors: activeSensors,
         ts: Date.now()
-      };
-      client.publish(`${root}/status`, JSON.stringify(statusPayload), { retain: true });
+      }), { retain: true });
     }
 
     sensorsMeta.forEach(s => {
@@ -541,9 +490,11 @@
 
     function connectMqtt() {
       return new Promise((resolve, reject) => {
+        let root;
+        try { root = getRoot(); } catch (err) { return reject(err); }
+
         if (client && client.connected) return resolve(client);
         const url = document.getElementById('brokerUrl').value.trim();
-        const root = getRoot();
         setStatus('', 'Varno povezujem...');
         if (client) client.end(true);
 
@@ -563,9 +514,11 @@
         });
 
         client.on('message', (topic, message) => {
-          if (topic === `${getRoot()}/control`) {
+          let currentRoot;
+          try { currentRoot = getRoot(); } catch (_) { return; }
+          if (topic === `${currentRoot}/control`) {
             const raw = message.toString();
-            consoleOut.textContent = `UKAZ IZ NODE-RED (${topic}):\n${raw}`;
+            consoleOut.textContent = `Prejet daljinski ukaz:\n${raw}`;
             try {
               const cmd = JSON.parse(raw);
               sensorsMeta.forEach(s => {
@@ -605,8 +558,10 @@
       }
       try {
         await connectMqtt();
-        consoleOut.textContent = `Varno povezano (TLS).\nUkazi: ${getRoot()}/control`;
-      } catch (e) {}
+        consoleOut.textContent = 'Varno povezano (TLS SSL). Kanali so skriti.';
+      } catch (e) {
+        alert(e.message);
+      }
     });
 
     function onMotion(e) {
@@ -700,6 +655,7 @@
     async function startStreaming(skipPerm = false) {
       if (streaming) return;
       try {
+        getRoot();
         if (!skipPerm) await requestIosPermissions();
         await connectMqtt();
       } catch (err) {
@@ -720,23 +676,23 @@
 
       const ms = parseInt(document.getElementById('intervalMs').value, 10);
       streamTimer = setInterval(() => {
-        const sp = getSensorPrefix();
+        let root;
+        try { root = getRoot(); } catch (_) { return; }
         const ts = Date.now();
         const sentLog = [];
 
-        const pub = (subtopic, dataObj) => {
-          const fullTopic = `${sp}/${subtopic}`;
+        const pub = (subtopic, label, dataObj) => {
           const msg = JSON.stringify({ ...dataObj, ts });
-          if (client && client.connected) client.publish(fullTopic, msg);
-          sentLog.push(`${fullTopic} → ${msg}`);
+          if (client && client.connected) client.publish(`${root}/senzor/${subtopic}`, msg);
+          sentLog.push(`${label} → ${msg}`);
         };
 
-        if (document.getElementById('swAcc').checked) pub('accelerometer', latest.acc);
-        if (document.getElementById('swLinAcc').checked) pub('linear_acceleration', latest.linAcc);
-        if (document.getElementById('swGyro').checked) pub('giroskop', latest.gyro);
-        if (document.getElementById('swOrient').checked) pub('orientacija', latest.orient);
-        if (document.getElementById('swGps').checked) pub('gps', latest.gps);
-        if (document.getElementById('swBat').checked) pub('baterija', latest.bat);
+        if (document.getElementById('swAcc').checked) pub('accelerometer', 'Pospeškomer', latest.acc);
+        if (document.getElementById('swLinAcc').checked) pub('linear_acceleration', 'Linearni posp.', latest.linAcc);
+        if (document.getElementById('swGyro').checked) pub('giroskop', 'Giroskop', latest.gyro);
+        if (document.getElementById('swOrient').checked) pub('orientacija', 'Orientacija', latest.orient);
+        if (document.getElementById('swGps').checked) pub('gps', 'GPS', latest.gps);
+        if (document.getElementById('swBat').checked) pub('baterija', 'Baterija', latest.bat);
 
         consoleOut.textContent = sentLog.length ? sentLog.join('\n') : 'Noben senzor ni vklopljen.';
       }, ms);
@@ -760,18 +716,17 @@
     });
 
     document.getElementById('sendCustomBtn').addEventListener('click', async () => {
-      const topic = customTopicInput.value.trim();
       const rawPayload = document.getElementById('customPayload').value;
-      if (!topic) return alert('Vpiši ciljni topic.');
-
       try {
+        const root = getRoot();
         await connectMqtt();
-        client.publish(topic, rawPayload);
-        consoleOut.textContent = `POSLANO NA: ${topic}\n${rawPayload}`;
-      } catch (e) {}
+        client.publish(`${root}/message`, rawPayload);
+        consoleOut.textContent = `Sporočilo poslano:\n${rawPayload}`;
+      } catch (e) {
+        alert(e.message);
+      }
     });
 
-    syncAllTopics();
     updateSensorVisuals();
   </script>
 </body>
