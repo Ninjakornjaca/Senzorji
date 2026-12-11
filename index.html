@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Moj Senzor" />
+  <title>Moj iPhone Senzor</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #111; color: #fff; padding: 24px; margin: 0; }
+    h2 { margin-top: 10px; font-size: 22px; }
+    label { display: block; font-size: 13px; color: #aaa; margin-top: 14px; }
+    input { width: 100%; box-sizing: border-box; padding: 12px; margin-top: 6px; border-radius: 10px; border: 1px solid #333; background: #1e1e1e; color: #fff; font-size: 16px; }
+    button { width: 100%; padding: 16px; margin-top: 20px; border: none; border-radius: 12px; font-size: 17px; font-weight: 600; cursor: pointer; }
+    #startBtn { background: #0a84ff; color: white; }
+    #startBtn.active { background: #ff453a; }
+    .box { background: #1c1c1e; padding: 14px; border-radius: 12px; margin-top: 16px; font-family: monospace; font-size: 13px; line-height: 1.5; }
+    .status { font-weight: bold; color: #ff9f0a; }
+    .ok { color: #30d158; }
+  </style>
+</head>
+<body>
+  <h2>📡 Moj Oddajnik Senzorjev</h2>
+
+  <label>MQTT Broker (WebSocket SSL)</label>
+  <input id="broker" value="wss://broker.hivemq.com:8884/mqtt" />
+
+  <label>MQTT Tema (Topic)</label>
+  <input id="topic" value="faks/samo/iphone" />
+
+  <button id="startBtn">Začni pošiljati</button>
+
+  <div class="box">
+    Status: <span id="status" class="status">Izklopljeno</span><br><br>
+    <div id="output">Čakam na vklop senzorjev...</div>
+  </div>
+
+  <script>
+    let client = null;
+    let running = false;
+    let timer = null;
+    let watchId = null;
+
+    let sensorData = {
+      acc: { x: 0, y: 0, z: 0 },
+      rot: { alpha: 0, beta: 0, gamma: 0 },
+      gps: { lat: null, lon: null, speed: null }
+    };
+
+    const btn = document.getElementById('startBtn');
+    const statusEl = document.getElementById('status');
+    const outputEl = document.getElementById('output');
+
+    function handleMotion(e) {
+      if (e.accelerationIncludingGravity) {
+        sensorData.acc = {
+          x: +(e.accelerationIncludingGravity.x || 0).toFixed(3),
+          y: +(e.accelerationIncludingGravity.y || 0).toFixed(3),
+          z: +(e.accelerationIncludingGravity.z || 0).toFixed(3)
+        };
+      }
+      if (e.rotationRate) {
+        sensorData.rot = {
+          alpha: +(e.rotationRate.alpha || 0).toFixed(2),
+          beta: +(e.rotationRate.beta || 0).toFixed(2),
+          gamma: +(e.rotationRate.gamma || 0).toFixed(2)
+        };
+      }
+    }
+
+    btn.addEventListener('click', async () => {
+      if (running) {
+        running = false;
+        clearInterval(timer);
+        if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+        window.removeEventListener('devicemotion', handleMotion);
+        if (client) client.end();
+        btn.textContent = 'Začni pošiljati';
+        btn.classList.remove('active');
+        statusEl.textContent = 'Ustavljeno';
+        statusEl.className = 'status';
+        return;
+      }
+
+      // iOS zahteva izrecno dovoljenje uporabnika ob kliku na gumb
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        try {
+          const perm = await DeviceMotionEvent.requestPermission();
+          if (perm !== 'granted') {
+            alert('Dovoljenje za senzorje gibanja je bilo zavrnjeno.');
+            return;
+          }
+        } catch (err) {
+          alert('Napaka pri dovoljenjih: ' + err);
+          return;
+        }
+      }
+
+      const brokerUrl = document.getElementById('broker').value.trim();
+      const topic = document.getElementById('topic').value.trim();
+
+      statusEl.textContent = 'Povezujem na MQTT...';
+      client = mqtt.connect(brokerUrl);
+
+      client.on('connect', () => {
+        statusEl.textContent = 'Povezano in pošiljam!';
+        statusEl.className = 'status ok';
+      });
+
+      client.on('error', (err) => {
+        statusEl.textContent = 'Napaka: ' + err.message;
+        statusEl.className = 'status';
+      });
+
+      window.addEventListener('devicemotion', handleMotion);
+
+      if ('geolocation' in navigator) {
+        watchId = navigator.geolocation.watchPosition((pos) => {
+          sensorData.gps = {
+            lat: +pos.coords.latitude.toFixed(6),
+            lon: +pos.coords.longitude.toFixed(6),
+            speed: pos.coords.speed ? +pos.coords.speed.toFixed(2) : 0
+          };
+        }, null, { enableHighAccuracy: true });
+      }
+
+      running = true;
+      btn.textContent = 'Ustavi pošiljanje';
+      btn.classList.add('active');
+
+      timer = setInterval(() => {
+        const payload = {
+          ts: Date.now(),
+          ...sensorData
+        };
+        outputEl.textContent = JSON.stringify(payload, null, 2);
+        if (client && client.connected) {
+          client.publish(topic, JSON.stringify(payload));
+        }
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
